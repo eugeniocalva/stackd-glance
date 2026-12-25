@@ -1,0 +1,48 @@
+name: Phase 0 test app
+on:
+  push:
+    paths: ["probe/**", ".github/workflows/probe.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: probe-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: sw_vers && swiftc --version
+      - run: sh probe/mac/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Glance-Test-Mac
+          path: probe/mac/dist/Glance-Test-Mac.zip
+      - name: Try it out
+        run: '"probe/mac/dist/Glance Test.app/Contents/MacOS/GlanceTest" --self-test'
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: probe/windows
+    steps:
+      - uses: actions/checkout@v5
+      - run: cargo build --release --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Glance-Test-Windows
+          path: probe/windows/target/release/glance-probe.exe
+      - name: Pack it the way the Microsoft Store wants it
+        shell: pwsh
+        run: |
+          $kit = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" | Sort-Object FullName | Select-Object -Last 1
+          New-Item -ItemType Directory pack | Out-Null
+          Copy-Item target/release/glance-probe.exe, package/AppxManifest.xml, package/logo.png pack
+          & $kit.FullName pack /d pack /p glance.msix /o
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "{0:N0} KB" -f ((Get-Item glance.msix).Length / 1KB)
+      - name: Try it out
+        run: target/release/glance-probe.exe test
