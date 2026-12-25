@@ -1,6 +1,7 @@
 # Stack'd Glance: product requirements
 
-Status: **approved** on 25 December 2026. Nothing is built yet. Phase 0, the proofs, comes next.
+Status: **approved** on 25 December 2026. Phase 0, the proofs, is under way: section 10 lists the
+answers so far.
 The look is in [glance-look.html](glance-look.html), light and dark.
 
 Stack'd Glance is a small app for Mac and Windows that reminds you to rest your eyes. After every
@@ -354,6 +355,24 @@ the one holding the microphone (REQ-018), and only to you.
 | Can we tell a game from a film? | Both fill the screen | Film if a video is playing, otherwise wait |
 | Is under 50 MB realistic? | Measured nowhere yet | A higher target, decided with you |
 | Can the Microsoft Store take the app with its own payment? | Tauri only makes EXE and MSI files [22]. Free signing and Store payment need the MSIX format [18] | We pack the MSIX ourselves with Microsoft's tool. If that fails: an EXE with a paid certificate and another payment service |
+
+### Answers so far (25 December 2026)
+
+Two small test apps, in the folder `probe`, were built and run on GitHub's computers: macOS 26.7 and Windows
+Server. Nothing here has been tried on a person's own computer yet.
+
+| Question | Windows | Mac, in Apple's sandbox |
+|---|---|---|
+| Glow above a full-screen app | Yes, above a full-screen window of our own | Open. It sits at the right level, but no other app was in full screen |
+| Clicks pass through | Yes | Open. The setting is accepted, no real click was tried |
+| Leaves the keyboard alone | Yes | Yes |
+| Can be left out of recordings | Yes | No, see below |
+| Microphone, camera, full screen, film, lock, last input | Each gives an answer | Each gives an answer without asking for a permission. Whether it turns to "yes" in a real call is open |
+| Memory, without the browser part | 20 MB held, 3 MB of it our own | 14 MB |
+| Package for the store | The MSIX packs, 93 KB. Payment can only be tried once the name is reserved at Microsoft | Not tried yet |
+
+Still open as well: telling a game from a film, the memory with the browser part, and whether WebView2
+contacts Microsoft on its own.
 
 ### Sharing your screen
 
