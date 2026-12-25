@@ -4,4 +4,4 @@ target/
 *.log
 .env*
 # Drafts for a choice, not part of the project
-docs/icon-options.png
+docs/icon-options*.png
