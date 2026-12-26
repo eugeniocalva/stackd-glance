@@ -344,7 +344,7 @@ the one holding the microphone (REQ-018), and only to you.
 | Can it see whether something is in full screen? | It gets an answer without a permission. That was the normal state. Full screen itself comes in phase 0 |
 | Can it see whether the microphone or camera is in use? | The list is readable: 24 entries for microphones, 7 for cameras, none in use at that moment. A real call comes in phase 0 |
 | Is the browser engine there? | Yes, WebView2 159 |
-| Can we build here? | Not yet. Rust, Microsoft's C++ tools and the Windows SDK are missing |
+| Can we build here? | Yes, since 26 December 2026. Rust, Microsoft's C++ tools and the Windows SDK are installed, and the test app builds in about half a minute |
 
 ### What only a test can show (phase 0)
 
