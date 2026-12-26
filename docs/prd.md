@@ -357,20 +357,24 @@ the one holding the microphone (REQ-018), and only to you.
 | Is under 50 MB realistic? | Measured nowhere yet | A higher target, decided with you |
 | Can the Microsoft Store take the app with its own payment? | Tauri only makes EXE and MSI files [22]. Free signing and Store payment need the MSIX format [18] | We pack the MSIX ourselves with Microsoft's tool. If that fails: an EXE with a paid certificate and another payment service |
 
-### Answers so far (25 December 2026)
+### Answers so far (26 December 2026)
 
 Two small test apps, in the folder `probe`, were built and run on GitHub's computers: macOS 26.7 and Windows
-Server. Nothing here has been tried on a person's own computer yet.
+Server. The Windows one also ran on the owner's Windows 11 PC. The Mac one has not been tried on a person's own
+Mac yet.
 
 | Question | Windows | Mac, in Apple's sandbox |
 |---|---|---|
-| Glow above a full-screen app | Yes, above a full-screen window of our own | Open. It sits at the right level, but no other app was in full screen |
+| Glow above a full-screen app | Yes, above a full-screen window of our own, seen by the owner. A real film in full screen is open | Open. It sits at the right level, but no other app was in full screen |
 | Clicks pass through | Yes | Open. The setting is accepted, no real click was tried |
 | Leaves the keyboard alone | Yes | Yes |
 | Can be left out of recordings | Yes | No, see below |
-| Microphone, camera, full screen, film, lock, last input | Each gives an answer | Each gives an answer without asking for a permission. Whether it turns to "yes" in a real call is open |
-| Memory, without the browser part | 20 MB held, 3 MB of it our own | 14 MB |
+| Microphone, camera, full screen, film, lock, last input | Each gives an answer. Full screen and last input were seen to change. A real call, film and lock are open | Each gives an answer without asking for a permission. Whether it turns to "yes" in a real call is open |
+| Memory, without the browser part | 24 MB held, 6 MB of it our own | 14 MB |
 | Package for the store | The MSIX packs, 93 KB. Payment can only be tried once the name is reserved at Microsoft | Not tried yet |
+
+**Found on the way:** while our own glow shows, Windows reports that an app is in full screen. Glance must leave
+that signal aside during its own glow, or it would hold back its own reminder.
 
 Still open as well: telling a game from a film, the memory with the browser part, and whether WebView2
 contacts Microsoft on its own.
