@@ -293,8 +293,9 @@ I measured all text colours: at least 6:1 on every background above.
 - **Glow colours:** apricot at the start, then rose, indigo, sea and leaf, so people can pick what shows up
   on their screen.
 - **The card is small and still:** 320 px wide, at the bottom centre, above the taskbar or the Dock.
-- **Logo:** the three white layers of the family on indigo, with an apricot eye that glances to the side. In the
-  menu bar and beside the clock only the eye, in one colour.
+- **Logo:** the three white layers of the family on indigo, with a solid apricot eye, chosen by the owner on
+  26 December 2026. In the menu bar and beside the clock only the eye, in one colour: solid while the time runs, an
+  outline while Glance waits or is paused, closed during a break. The files are in `assets`.
 - **It feels at home on both systems:** ⌘ and Ctrl, "menu bar" and "beside the clock", Mac and Windows window
   buttons where each expects them.
 
