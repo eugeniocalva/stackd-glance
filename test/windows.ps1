@@ -19,6 +19,10 @@ function Click($x, $y) {
   [Windows.Forms.Cursor]::Position = New-Object Drawing.Point $x, $y; Wait 150
   [Win.Api]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Wait 50; [Win.Api]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Wait 150
 }
+function Keyboard($name) {
+  $front = [Win.Api]::GetForegroundWindow(); $owner = 0; [void][Win.Api]::GetWindowThreadProcessId($front, [ref]$owner)
+  Check "$name (in front: $((Get-Process -Id $owner -ErrorAction SilentlyContinue).ProcessName))" ($form.Handle -eq $front)
+}
 # Our visible window with the size of a card. The glow is larger.
 function Card($id) {
   $h = [IntPtr]::Zero
@@ -37,17 +41,18 @@ $form = New-Object Windows.Forms.Form -Property @{ Text = 'Check'; Size = '420,1
 $field = New-Object Windows.Forms.TextBox -Property @{ Dock = 'Top' }
 $form.Controls.Add($field); $form.Show(); Wait 300
 $at = $field.PointToScreen((New-Object Drawing.Point 60, 8)); Click $at.X $at.Y
-Check 'our field has the keyboard' ($form.Handle -eq [Win.Api]::GetForegroundWindow())
+Keyboard 'our field has the keyboard'
 
-$app = Start-Process $Exe -PassThru
+# Without its own console window: only test builds have one, and it would take the keyboard.
+$app = Start-Process $Exe -PassThru -NoNewWindow
 for ($i = 0; $i -lt 200 -and -not ($r = Card $app.Id); $i++) { Wait 100 }
 Check "the card comes: $($r -join ', ')" ($null -ne $r)
 if ($r) {
   Wait 1000
-  Check 'the keyboard stays when the card comes' ($form.Handle -eq [Win.Api]::GetForegroundWindow())
+  Keyboard 'the keyboard stays when the card comes'
   Click ([int](($r[0] + $r[2]) / 2)) ([int]($r[3] - 38 * ($r[2] - $r[0]) / 320)); Wait 500
   Check 'the click skips the break' ([string](Get-Content "$Dir\statistics.json" -Raw -ErrorAction SilentlyContinue) -match '"skipped": 1')
-  Check 'the keyboard stays after the click' ($form.Handle -eq [Win.Api]::GetForegroundWindow())
+  Keyboard 'the keyboard stays after the click'
   [Windows.Forms.SendKeys]::SendWait('abc'); Wait 200
   Check 'typing still lands in our field' ($field.Text -eq 'abc')
 }
