@@ -22,7 +22,7 @@ function Click($x, $y) {
 # Our visible window with the size of a card. The glow is larger.
 function Card($id) {
   $h = [IntPtr]::Zero
-  while (($h = [Win.Api]::FindWindowEx([IntPtr]::Zero, $h, $null, "Stack'd Glance")) -ne [IntPtr]::Zero) {
+  while (($h = [Win.Api]::FindWindowEx([IntPtr]::Zero, $h, [NullString]::Value, "Stack'd Glance")) -ne [IntPtr]::Zero) {
     $owner = 0; [void][Win.Api]::GetWindowThreadProcessId($h, [ref]$owner)
     $r = New-Object int[] 4; [void][Win.Api]::GetWindowRect($h, $r)
     if ($owner -eq $id -and [Win.Api]::IsWindowVisible($h) -and ($r[3] - $r[1]) -lt 400) { return $r }

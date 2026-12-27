@@ -1,7 +1,7 @@
 # Stack'd Glance: product requirements
 
-Status: **approved** on 25 December 2026. Phase 0, the proofs, is under way: section 10 lists the
-answers so far.
+Status: **approved** on 25 December 2026. Since 27 December 2026 the real app, phases 1 and 2, is being
+built. Section 10 lists what the test apps of phase 0 found out, and what is still open.
 The look is in [glance-look.html](glance-look.html), light and dark.
 
 Stack'd Glance is a small app for Mac and Windows that reminds you to rest your eyes. After every
@@ -420,8 +420,8 @@ tiredness [27]. That is where 5 minutes every hour comes from.
 
 - Settings and statistics are two small files on the computer. No account, no server, no analytics, no ads.
 - The store knows who subscribes. We only learn "Pro: yes or no".
-- On Windows the app shows its screens with Microsoft's WebView2. Whether that part contacts Microsoft on its
-  own is checked in phase 0, so that the privacy page is right.
+- On Windows the app shows its screens with Microsoft's WebView2. In a first look of ten seconds, neither the
+  app nor that part opened a connection. A look over a whole day follows, so that the privacy page is right.
 
 ### Not a medical app
 

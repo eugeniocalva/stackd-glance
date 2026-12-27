@@ -277,8 +277,9 @@ fn step(app: &AppHandle) -> u64 {
     let calm = core.engine.phase == Phase::Counting && !core.engine.away && !rules.quiet;
     if core.settings.blink_on && calm && !signals.call && !signals.show && !signals.film && core.level == 0.0 {
         core.blink += dt;
-        if core.blink >= BLINK_EVERY[core.settings.blink_speed] {
-            core.blink = 0.0;
+        let every = BLINK_EVERY[core.settings.blink_speed];
+        if core.blink >= every {
+            core.blink -= every; // keeps the rest, so that 8 a minute are 8 a minute
             platform::blink(BLINK_COLOUR);
         }
     } else {
@@ -292,7 +293,7 @@ fn step(app: &AppHandle) -> u64 {
     let tray = eye_for(&view);
     let old_tray = std::mem::replace(&mut core.tray, tray.clone());
     let busy = core.engine.showing() || core.level > 0.0 || core.preview > now;
-    let save = core.stats_changed && (tick.event.is_some() || now - core.saved > 60.0);
+    let save = core.stats_changed && (tick.event.is_some() || now - core.saved > 300.0);
     if save {
         core.saved = now;
     }
