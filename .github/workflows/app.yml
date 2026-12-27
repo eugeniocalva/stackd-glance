@@ -1,0 +1,65 @@
+name: App
+on:
+  push:
+    paths: ["src/**", "src-tauri/**", "test/**", "package*.json", "index.html", "vite.config.ts", "tsconfig.json", ".github/workflows/app.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: rustup target add x86_64-apple-darwin
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: mac-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: npm ci
+      # The test build runs in Apple's sandbox like the real one, but its windows may be photographed.
+      - run: npx tauri build --debug --bundles app
+      - run: cargo test
+        working-directory: src-tauri
+      - name: Look at every screen
+        run: sh test/mac.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: Mac-pictures, path: pictures }
+      - run: npx tauri build --target universal-apple-darwin --bundles app
+      - run: |
+          app="src-tauri/target/universal-apple-darwin/release/bundle/macos/Stackd Glance.app"
+          codesign --verify --strict --verbose=2 "$app"
+          codesign -d --entitlements - "$app"
+          du -sh "$app"
+          ditto -c -k --keepParent "$app" Stackd-Glance-Mac.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: Stackd-Glance-Mac, path: Stackd-Glance-Mac.zip }
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: windows-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: cargo test --locked
+        working-directory: src-tauri
+      - run: npx tauri build --bundles nsis
+      - uses: actions/upload-artifact@v4
+        with: { name: Stackd-Glance-Windows, path: src-tauri/target/release/bundle/nsis/*.exe }

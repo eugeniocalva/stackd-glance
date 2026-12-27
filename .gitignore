@@ -5,3 +5,5 @@ target/
 .env*
 # Drafts for a choice, not part of the project
 docs/icon-options*.png
+src-tauri/gen/
+pictures/

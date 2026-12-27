@@ -376,8 +376,25 @@ Mac yet.
 **Found on the way:** while our own glow shows, Windows reports that an app is in full screen. Glance must leave
 that signal aside during its own glow, or it would hold back its own reminder.
 
-Still open as well: telling a game from a film, the memory with the browser part, and whether WebView2
-contacts Microsoft on its own.
+Still open as well: the memory with the browser part, and whether WebView2 contacts Microsoft on its own.
+
+### Film, game, slide show or ordinary work
+
+Decided on 27 December 2026, when the real app was begun. Full screen alone means nothing, because many people
+work that way all day. So two more questions decide: does an app keep the screen from going dark, and does a
+player say that it is playing?
+
+| The app in front | Fills the screen | Keeps it awake | A player is playing | What Glance does |
+|---|---|---|---|---|
+| Ordinary work | Yes or no | No | No | Reminds you as usual |
+| Film | Yes | Yes | Yes | Faint glow, no card |
+| Video in a small window | No | Yes | Yes | Reminds you as usual, and counts watching as screen time |
+| Game | Yes | Yes | No | Waits |
+| Slide show of PowerPoint or Keynote | Yes | Yes | Either | Waits |
+
+The Mac does not say whether a player is playing. There, a game is recognised by its category in the App Store.
+A game without one counts as a film and gets the faint glow. Two real games and a real film still have to be
+tried on both systems (REQ-012 and REQ-015).
 
 ### Sharing your screen
 

@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "The screens may listen to the app and ask it for the few things in app.rs. Nothing else.",
+  "windows": ["card", "panel", "settings"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}
