@@ -416,9 +416,20 @@ fn update_tray(app: &AppHandle, old: &Tray, new: &Tray) {
 
 // ---------- Windows ----------
 
+fn window<'a>(app: &'a AppHandle, name: &str) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
+    let b = WebviewWindowBuilder::new(app, name, WebviewUrl::App(format!("index.html#{name}").into())).title(text("/name")).visible(false);
+    // The first part is what Tauri sets by itself. The language gives the time fields 24 hours or AM and PM.
+    // All windows need the same words here, because they share one browser part.
+    #[cfg(windows)]
+    let b = b.additional_browser_args(&format!(
+        "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --lang={}",
+        platform::locale()
+    ));
+    b
+}
+
 fn open_card(app: &AppHandle) -> tauri::Result<()> {
-    let b = WebviewWindowBuilder::new(app, "card", WebviewUrl::App("index.html#card".into()))
-        .title(text("/name"))
+    let b = window(app, "card")
         .inner_size(WIDTH, 140.0)
         .decorations(false)
         .resizable(false)
@@ -428,8 +439,7 @@ fn open_card(app: &AppHandle) -> tauri::Result<()> {
         .focused(false)
         .focusable(false)
         .accept_first_mouse(true)
-        .content_protected(!cfg!(debug_assertions))
-        .visible(false);
+        .content_protected(!cfg!(debug_assertions));
     #[cfg(windows)]
     let b = b.transparent(true);
     b.build().map(drop)
@@ -486,21 +496,19 @@ fn build_panel(app: &AppHandle) -> Option<WebviewWindow> {
         return Some(open);
     }
     glance.panel.drawn.store(false, SeqCst);
-    let b = WebviewWindowBuilder::new(app, "panel", WebviewUrl::App("index.html#panel".into()))
-        .title(text("/name"))
+    let b = window(app, "panel")
         .inner_size(WIDTH, 360.0)
         .decorations(false)
         .resizable(false)
         .shadow(false)
         .always_on_top(true)
-        .skip_taskbar(true)
-        .visible(false);
+        .skip_taskbar(true);
     #[cfg(windows)]
     let b = b.transparent(true);
-    let window = b.build().ok()?;
-    platform::round(&window);
-    let copy = window.clone();
-    window.on_window_event(move |e| {
+    let built = b.build().ok()?;
+    platform::round(&built);
+    let copy = built.clone();
+    built.on_window_event(move |e| {
         let panel = &copy.state::<Glance>().panel;
         match e {
             WindowEvent::Focused(false) if copy.is_visible().unwrap_or(false) => {
@@ -514,7 +522,7 @@ fn build_panel(app: &AppHandle) -> Option<WebviewWindow> {
             _ => {}
         }
     });
-    Some(window)
+    Some(built)
 }
 
 pub fn open_settings(app: &AppHandle) {
@@ -525,13 +533,7 @@ pub fn open_settings(app: &AppHandle) {
             let _ = open.set_focus();
             return;
         }
-        let _ = WebviewWindowBuilder::new(&app, "settings", WebviewUrl::App("index.html#settings".into()))
-            .title(text("/name"))
-            .inner_size(780.0, 620.0)
-            .min_inner_size(560.0, 420.0)
-            .center()
-            .visible(false)
-            .build();
+        let _ = window(&app, "settings").inner_size(780.0, 620.0).min_inner_size(560.0, 420.0).center().build();
     });
 }
 

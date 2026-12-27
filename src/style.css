@@ -75,7 +75,7 @@ main{padding:20px 24px 24px;overflow-y:auto}
 main h1{font:700 1.375rem/1.2 var(--display);letter-spacing:-.02em;margin-bottom:8px}
 .more+.row{border-top:1px solid var(--line)}
 .more{border-left:2px solid var(--line);margin:0 0 12px 2px;padding-left:16px}
-.pair{display:inline-flex;align-items:center;gap:8px}
+.pair{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
 .stepper{display:flex;align-items:center;gap:4px}
 .stepper .btn{width:44px;padding:0;font-size:1.25rem}
 .stepper output{min-width:72px;text-align:center;font-weight:600;font-size:.9375rem}
@@ -86,7 +86,7 @@ input[type=checkbox]{accent-color:var(--primary);width:20px;height:20px}
 .dot span{width:26px;height:26px;border-radius:50%;background:var(--c)}
 .dot:has(:checked){box-shadow:inset 0 0 0 2px var(--primary)}
 .dot:has(:focus-visible){outline:2px solid var(--primary);outline-offset:2px}
-.day{display:flex;align-items:center;justify-content:space-between;min-height:48px;font-size:.9375rem}
+.day{display:flex;flex-wrap:wrap;gap:0 12px;align-items:center;justify-content:space-between;min-height:48px;font-size:.9375rem}
 .day label{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
 input[type=time],select{min-height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--quiet);font-size:.9375rem;font-weight:500}
 .note{background:var(--quiet);border-radius:12px;padding:10px 14px;font-size:.9375rem;margin:8px 0}

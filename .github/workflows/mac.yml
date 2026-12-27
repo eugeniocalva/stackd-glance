@@ -1,13 +1,13 @@
-name: App
+name: Mac app
 on:
   push:
-    paths: ["src/**", "src-tauri/**", "test/**", "package*.json", "index.html", "vite.config.ts", "tsconfig.json", ".github/workflows/app.yml"]
+    paths: ["src/**", "src-tauri/**", "test/**", "package*.json", "index.html", "vite.config.ts", "tsconfig.json", ".github/workflows/mac.yml"]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: app-${{ github.ref }}
-  cancel-in-progress: true
+  group: mac-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   mac:
     runs-on: macos-15
@@ -42,24 +42,3 @@ jobs:
           ditto -c -k --keepParent "$app" Stackd-Glance-Mac.zip
       - uses: actions/upload-artifact@v4
         with: { name: Stackd-Glance-Mac, path: Stackd-Glance-Mac.zip }
-  windows:
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 24, cache: npm }
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            src-tauri/target
-          key: windows-${{ hashFiles('src-tauri/Cargo.lock') }}
-      - run: npm ci
-      - run: npm run build
-      - run: npm test
-      - run: cargo test --locked
-        working-directory: src-tauri
-      - run: npx tauri build --bundles nsis
-      - uses: actions/upload-artifact@v4
-        with: { name: Stackd-Glance-Windows, path: src-tauri/target/release/bundle/nsis/*.exe }
