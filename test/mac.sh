@@ -20,7 +20,8 @@ look() {
 codesign -d --entitlements - "$app" 2>/dev/null
 for screen in settings panel card; do look $screen $screen || bad=1; done
 
-# For comparison only: is the entry for connections really needed? And does it work at all without the sandbox?
+# mac/sandbox.entitlements has an entry for outgoing connections, although Glance opens none: Apple's browser part, which
+# draws the card, the panel and the settings, seems to need it even for pages inside the app. This shows whether it does.
 rights() {
   printf '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict>%s</dict></plist>' "$1" > /tmp/rights.plist
   codesign -f -s - --entitlements /tmp/rights.plist "$app" 2>/dev/null
