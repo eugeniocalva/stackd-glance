@@ -16,6 +16,7 @@ pub use macos::*;
 
 /// What the computer says, before anyone draws a conclusion.
 #[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
 pub struct Raw {
     pub idle: f64,
     pub locked: bool,
@@ -30,6 +31,16 @@ pub struct Raw {
     pub media: bool,
     /// Surely a slide show or a game.
     pub show: bool,
+}
+
+/// A test build can be told what is going on, in a file: GLANCE_RAW. So a call or a film can be played through
+/// while somebody works at the computer.
+pub fn look() -> Raw {
+    #[cfg(debug_assertions)]
+    if let Some(told) = std::env::var_os("GLANCE_RAW") {
+        return std::fs::read(told).ok().and_then(|t| serde_json::from_slice(&t).ok()).unwrap_or_default();
+    }
+    read()
 }
 
 /// Full screen alone means nothing: on the Mac many people work that way all day.

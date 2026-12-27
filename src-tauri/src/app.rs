@@ -5,7 +5,11 @@ use serde::Serialize;
 use std::{
     collections::HashMap,
     path::PathBuf,
-    sync::{Mutex, MutexGuard, mpsc},
+    sync::{
+        Mutex, MutexGuard,
+        atomic::{AtomicBool, Ordering::SeqCst},
+        mpsc,
+    },
     time::Duration,
 };
 use tauri::{
@@ -83,7 +87,21 @@ pub struct Glance {
     core: Mutex<Core>,
     wake: Mutex<mpsc::Sender<()>>,
     dir: PathBuf,
-    panel_closed: Mutex<f64>,
+    panel: Panel,
+}
+
+/// A browser part needs most of a second to start. So the panel is prepared, unseen, as soon as the pointer
+/// rests on the eye. The click then only shows it.
+#[derive(Default)]
+struct Panel {
+    /// The pointer is on the eye.
+    hover: AtomicBool,
+    /// The person clicked.
+    wanted: AtomicBool,
+    /// It has drawn itself and lies in its place.
+    drawn: AtomicBool,
+    building: Mutex<()>,
+    closed: Mutex<f64>,
 }
 
 type Answer<T> = Result<T, String>;
@@ -139,7 +157,7 @@ pub fn start(app: &AppHandle) -> tauri::Result<()> {
         }),
         wake: Mutex::new(tx),
         dir,
-        panel_closed: Mutex::new(0.0),
+        panel: Panel::default(),
     });
     tray(app)?;
     if let Some(keys) = shortcut {
@@ -161,6 +179,14 @@ pub fn start(app: &AppHandle) -> tauri::Result<()> {
     match std::env::var("GLANCE_SHOW").as_deref() {
         Ok("card") => act(app, Act::Rest),
         Ok("panel") => open_panel(app),
+        Ok("hover") => {
+            prepare_panel(app);
+            let app = app.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(1500));
+                open_panel(&app);
+            });
+        }
         Ok("settings") => open_settings(app),
         _ => {}
     }
@@ -184,13 +210,18 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
             _ => quit(app),
         })
         .on_tray_icon_event(|tray, e| {
-            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e {
-                let app = tray.app_handle();
-                // The click on the eye has just closed the panel by taking its focus. That was the wish.
-                let closed = *app.state::<Glance>().panel_closed.lock().unwrap_or_else(|e| e.into_inner());
-                if platform::uptime() - closed > 0.4 {
-                    open_panel(app);
+            let app = tray.app_handle();
+            match e {
+                TrayIconEvent::Enter { .. } => prepare_panel(app),
+                TrayIconEvent::Leave { .. } => forget_panel(app),
+                TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } => {
+                    // The click on the eye has just closed the panel by taking its focus. That was the wish.
+                    let closed = *app.state::<Glance>().panel.closed.lock().unwrap_or_else(|e| e.into_inner());
+                    if platform::uptime() - closed > 0.4 {
+                        open_panel(app);
+                    }
                 }
+                _ => {}
             }
         })
         .build(app)?;
@@ -216,7 +247,7 @@ fn eye(state: usize, light: bool) -> tauri::Result<Image<'static>> {
 
 /// Looks once, acts, and says how many milliseconds to wait until the next look.
 fn step(app: &AppHandle) -> u64 {
-    let raw = platform::read();
+    let raw = platform::look();
     let clock = Local::now();
     let now = platform::uptime();
     let glance = app.state::<Glance>();
@@ -405,36 +436,85 @@ fn open_card(app: &AppHandle) -> tauri::Result<()> {
 }
 
 pub fn open_panel(app: &AppHandle) {
+    #[cfg(debug_assertions)]
+    println!("open: panel");
+    app.state::<Glance>().panel.wanted.store(true, SeqCst);
     let app = app.clone();
     // Never on the main thread: on Windows, building a window there from an event would lock up.
-    std::thread::spawn(move || {
-        if let Some(open) = app.get_webview_window("panel") {
-            let _ = open.set_focus();
-            return;
+    std::thread::spawn(move || match build_panel(&app) {
+        // Otherwise it shows itself as soon as it has drawn itself.
+        Some(window) if app.state::<Glance>().panel.drawn.load(SeqCst) => {
+            let _ = window.show();
+            let _ = window.set_focus();
+            #[cfg(debug_assertions)]
+            println!("shown: panel");
         }
-        let b = WebviewWindowBuilder::new(&app, "panel", WebviewUrl::App("index.html#panel".into()))
-            .title(text("/name"))
-            .inner_size(WIDTH, 360.0)
-            .decorations(false)
-            .resizable(false)
-            .shadow(false)
-            .always_on_top(true)
-            .skip_taskbar(true)
-            .visible(false);
-        #[cfg(windows)]
-        let b = b.transparent(true);
-        let Ok(window) = b.build() else { return };
-        platform::round(&window);
-        let copy = window.clone();
-        window.on_window_event(move |e| {
-            if let WindowEvent::Focused(false) = e {
-                if copy.is_visible().unwrap_or(false) {
-                    *copy.state::<Glance>().panel_closed.lock().unwrap_or_else(|e| e.into_inner()) = platform::uptime();
-                    let _ = copy.destroy();
-                }
-            }
-        });
+        _ => {}
     });
+}
+
+fn prepare_panel(app: &AppHandle) {
+    app.state::<Glance>().panel.hover.store(true, SeqCst);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(100)); // only passing by?
+        if app.state::<Glance>().panel.hover.load(SeqCst) {
+            build_panel(&app);
+        }
+    });
+}
+
+fn forget_panel(app: &AppHandle) {
+    app.state::<Glance>().panel.hover.store(false, SeqCst);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(3));
+        let panel = &app.state::<Glance>().panel;
+        if !panel.hover.load(SeqCst) && !panel.wanted.load(SeqCst) {
+            if let Some(window) = app.get_webview_window("panel") {
+                let _ = window.destroy();
+            }
+        }
+    });
+}
+
+/// The panel, unseen at first. The one that is there already, if there is one.
+fn build_panel(app: &AppHandle) -> Option<WebviewWindow> {
+    let glance = app.state::<Glance>();
+    let _one_at_a_time = glance.panel.building.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(open) = app.get_webview_window("panel") {
+        return Some(open);
+    }
+    glance.panel.drawn.store(false, SeqCst);
+    let b = WebviewWindowBuilder::new(app, "panel", WebviewUrl::App("index.html#panel".into()))
+        .title(text("/name"))
+        .inner_size(WIDTH, 360.0)
+        .decorations(false)
+        .resizable(false)
+        .shadow(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .visible(false);
+    #[cfg(windows)]
+    let b = b.transparent(true);
+    let window = b.build().ok()?;
+    platform::round(&window);
+    let copy = window.clone();
+    window.on_window_event(move |e| {
+        let panel = &copy.state::<Glance>().panel;
+        match e {
+            WindowEvent::Focused(false) if copy.is_visible().unwrap_or(false) => {
+                *panel.closed.lock().unwrap_or_else(|e| e.into_inner()) = platform::uptime();
+                let _ = copy.destroy();
+            }
+            WindowEvent::Destroyed => {
+                panel.wanted.store(false, SeqCst);
+                panel.drawn.store(false, SeqCst);
+            }
+            _ => {}
+        }
+    });
+    Some(window)
 }
 
 pub fn open_settings(app: &AppHandle) {
@@ -466,7 +546,8 @@ pub async fn ready(window: WebviewWindow, height: f64) -> Answer<()> {
         "panel" => {
             ok(window.set_size(tauri::LogicalSize::new(WIDTH, height)))?;
             ok(place_panel(&window, height))?;
-            if !window.is_visible().unwrap_or(false) {
+            let panel = &window.state::<Glance>().panel;
+            if !panel.drawn.swap(true, SeqCst) && panel.wanted.load(SeqCst) {
                 ok(window.show())?;
                 ok(window.set_focus())?;
             }
@@ -521,6 +602,7 @@ fn act(app: &AppHandle, act: Act) {
             core.stats_changed = true;
         }
     }
+    glance.save_stats();
     glance.wake();
 }
 
