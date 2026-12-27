@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
       - run: rustup target add x86_64-apple-darwin
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
@@ -28,6 +28,14 @@ jobs:
       - run: npx tauri build --debug --bundles app
       - run: cargo test
         working-directory: src-tauri
+      # Kept even when a check below fails, so that the next try is fast.
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: mac-${{ hashFiles('src-tauri/Cargo.lock') }}
       - name: Look at every screen
         run: sh test/mac.sh
       - uses: actions/upload-artifact@v4
