@@ -292,7 +292,13 @@ fn step(app: &AppHandle) -> u64 {
     core.view = view.clone();
     let tray = eye_for(&view);
     let old_tray = std::mem::replace(&mut core.tray, tray.clone());
-    let busy = core.engine.showing() || core.level > 0.0 || core.preview > now;
+    let wait = if core.engine.showing() || core.level > 0.0 || core.preview > now {
+        200
+    } else if core.engine.phase != Phase::Counting || core.settings.blink_on {
+        1000
+    } else {
+        2000 // most of the day. A break may come up to 5 seconds late (NFR-003)
+    };
     let save = core.stats_changed && (tick.event.is_some() || now - core.saved > 300.0);
     if save {
         core.saved = now;
@@ -320,7 +326,7 @@ fn step(app: &AppHandle) -> u64 {
         }
         _ => {}
     }
-    if busy { 200 } else { 1000 }
+    wait
 }
 
 /// The glow is the countdown: strongest at the start, fainter with every second.

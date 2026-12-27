@@ -4,7 +4,7 @@
 use std::{
     ffi::c_void,
     mem::size_of,
-    sync::{LazyLock, OnceLock, mpsc},
+    sync::{LazyLock, Mutex, OnceLock, mpsc},
     time::{Duration, Instant},
 };
 use tauri::{AppHandle, WebviewWindow};
@@ -49,11 +49,12 @@ pub fn read() -> Raw {
     let awake = kept_awake();
     let class = front_class();
     let state = unsafe { SHQueryUserNotificationState() }.ok();
+    let (mic, camera) = devices();
     Raw {
         idle: idle(),
         locked: locked(),
-        mic: in_use("microphone"),
-        camera: in_use("webcam"),
+        mic,
+        camera,
         full: front_fills_screen(&class),
         awake,
         media: awake && playing(),
@@ -117,6 +118,21 @@ fn front_fills_screen(class: &str) -> bool {
         let mut r = RECT::default();
         GetWindowRect(front, &mut r).is_ok()
             && info(MonitorFromWindow(front, MONITOR_DEFAULTTONEAREST)).is_some_and(|m| m.rcMonitor == r)
+    }
+}
+
+/// The microphone's and the camera's apps. Going through the registry is the most work of all that is looked up
+/// here, so it is done at most once a second, also while a break shows and everything else is looked up more often.
+fn devices() -> (Vec<String>, Vec<String>) {
+    static SEEN: Mutex<Option<(Instant, Vec<String>, Vec<String>)>> = Mutex::new(None);
+    let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+    match &*seen {
+        Some((when, mic, camera)) if when.elapsed() < Duration::from_millis(900) => (mic.clone(), camera.clone()),
+        _ => {
+            let (mic, camera) = (in_use("microphone"), in_use("webcam"));
+            *seen = Some((Instant::now(), mic.clone(), camera.clone()));
+            (mic, camera)
+        }
     }
 }
 
