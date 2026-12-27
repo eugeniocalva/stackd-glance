@@ -376,7 +376,24 @@ Mac yet.
 **Found on the way:** while our own glow shows, Windows reports that an app is in full screen. Glance must leave
 that signal aside during its own glow, or it would hold back its own reminder.
 
-Still open as well: the memory with the browser part, and whether WebView2 contacts Microsoft on its own.
+### What the real app showed (27 December 2026)
+
+Tried on the owner's Windows 11 PC and on GitHub's computers, the Mac one inside Apple's sandbox.
+
+| Question | Answer |
+|---|---|
+| Does a whole break work, from the reminder to "Done"? | Yes, on Windows: it asks for hands off, stops when somebody works, starts again after six seconds of work, ends, and is counted. Tried with made-up signals and seconds instead of minutes |
+| Does the card leave the keyboard alone? | Yes, on Windows: after a real click on "Skip", typing still lands in the other app. On the Mac no click was tried |
+| Memory while nothing is shown | 7 MB of its own on Windows, 20 MB held |
+| Memory while the panel is open | About 190 MB, because of the browser part. It goes back when the panel closes |
+| How fast does the panel open? | 0.8 to 1 second from nothing, more than REQ-022 allows. So it is prepared as soon as the pointer rests on the eye, and then opens at once |
+| Size of the Windows installer | 2.1 MB |
+
+**Found on the way:** in the sandbox, Apple's browser part stays blank without the entry for outgoing connections,
+even for pages inside the app. So the Mac app has this entry, although our code opens no connection (NFR-008).
+
+**Still open:** a real call, a real film, two real games and the lock, on both systems. Several screens. The sound,
+which nobody has heard yet. A day of watching whether WebView2 contacts Microsoft on its own.
 
 ### Film, game, slide show or ordinary work
 
