@@ -1,7 +1,7 @@
 # Stack'd Glance: product requirements
 
 Status: **approved** on 25 December 2026. The first version of the real app, phases 1 and 2, was built on 27 and
-28 December 2026 and waits for the owner to try it. Section 10 lists what was found out, and what is still open.
+28 December 2026. The owner has been trying it since 28 December. Section 10 lists what was found out, and what is still open.
 The look is in [glance-look.html](glance-look.html), light and dark.
 
 Stack'd Glance is a small app for Mac and Windows that reminds you to rest your eyes. After every
@@ -360,16 +360,16 @@ the one holding the microphone (REQ-018), and only to you.
 ### Answers so far (26 December 2026)
 
 Two small test apps, in the folder `probe`, were built and run on GitHub's computers: macOS 26.7 and Windows
-Server. The Windows one also ran on the owner's Windows 11 PC. The Mac one has not been tried on a person's own
-Mac yet.
+Server. The Windows one also ran on the owner's Windows 11 PC. The Mac answers marked 28 December come from the
+real app on the owner's own Mac.
 
 | Question | Windows | Mac, in Apple's sandbox |
 |---|---|---|
-| Glow above a full-screen app | Yes, above a full-screen window of our own, seen by the owner. A real film in full screen is open | Open. It sits at the right level, but no other app was in full screen |
-| Clicks pass through | Yes | Open. The setting is accepted, no real click was tried |
+| Glow above a full-screen app | Yes, above a full-screen window of our own, seen by the owner. A real film in full screen is open | Yes, above Safari in full screen (28 December) |
+| Clicks pass through | Yes | Yes, a click into a note arrived while it glowed (28 December) |
 | Leaves the keyboard alone | Yes | Yes |
 | Can be left out of recordings | Yes | No, see below |
-| Microphone, camera, full screen, film, lock, last input | Each gives an answer. Full screen and last input were seen to change. A real call, film and lock are open | Each gives an answer without asking for a permission. Whether it turns to "yes" in a real call is open |
+| Microphone, camera, full screen, film, lock, last input | Each gives an answer. Full screen and last input were seen to change. A real call, film and lock are open | Each gives an answer without asking for a permission. A real call, film and lock were noticed (28 December) |
 | Memory, without the browser part | 24 MB held, 6 MB of it our own | 14 MB |
 | Package for the store | The MSIX packs, 93 KB. Payment can only be tried once the name is reserved at Microsoft | Not tried yet |
 
@@ -378,12 +378,13 @@ that signal aside during its own glow, or it would hold back its own reminder.
 
 ### What the real app showed (27 and 28 December 2026)
 
-Tried on the owner's Windows 11 PC and on GitHub's computers, the Mac one inside Apple's sandbox.
+Tried on the owner's Windows 11 PC, on GitHub's computers and on the owner's Mac, always inside Apple's sandbox
+on the Mac.
 
 | Question | Answer |
 |---|---|
-| Does a whole break work, from the reminder to "Done"? | Yes, on Windows: it asks for hands off, stops when somebody works, starts again after six seconds of work, ends, and is counted. Tried with made-up signals and seconds instead of minutes |
-| Does the card leave the keyboard alone? | Yes, on Windows: after a real click on "Skip", typing still lands in the other app. On the Mac no click was tried |
+| Does a whole break work, from the reminder to "Done"? | Yes, on Windows: it asks for hands off, stops when somebody works, starts again after six seconds of work, ends, and is counted. Tried with made-up signals and seconds instead of minutes. On the Mac a break started by hand ran to "Done" |
+| Does the card leave the keyboard alone? | Yes, on Windows: after a real click on "Skip", typing still lands in the other app. On the owner's Mac too |
 | Work for the processor while nothing is shown | 0.042% of one core on the owner's PC, over 40 seconds. The first build needed 0.75%, because it read Windows' long list of microphone and camera apps every second. Now Windows says when that list changes. Not measured on the Mac |
 | Memory while nothing is shown | 7 MB of its own on Windows, 15 to 27 MB held. 15 to 19 MB on the Mac |
 | Memory while the panel is open | About 190 MB, because of the browser part. It goes back when the panel closes |
@@ -394,8 +395,19 @@ Tried on the owner's Windows 11 PC and on GitHub's computers, the Mac one inside
 **Found on the way:** in the sandbox, Apple's browser part stays blank without the entry for outgoing connections,
 even for pages inside the app. So the Mac app has this entry, although our code opens no connection (NFR-008).
 
-**Still open:** a real call, a real film, two real games and the lock, on both systems. Several screens. The sound,
-which nobody has heard yet. A day of watching whether WebView2 contacts Microsoft on its own.
+**On the owner's Mac, 28 December 2026.** The owner went through seven steps and reports that all went as described:
+
+1. The settings open on the first start, and a break every 10 minutes and the sound can be set there.
+2. A click on "Skip" leaves the keyboard with the other app.
+3. A break ends with "Done" and the soft sound.
+4. Glow and card appear above Safari in full screen.
+5. During a real call the panel says that it waits, and stops saying so afterwards.
+6. After locking the screen the count starts again.
+7. During a film in full screen only the faint glow comes, without the card.
+
+**Still open:** on Windows a real call, a real film, the lock and the sound. On both systems two real games, a slide
+show and several screens. The work for the processor on the Mac. A day of watching whether WebView2 contacts
+Microsoft on its own.
 
 ### Film, game, slide show or ordinary work
 
@@ -412,8 +424,8 @@ player say that it is playing?
 | Slide show of PowerPoint or Keynote | Yes | Yes | Either | Waits |
 
 The Mac does not say whether a player is playing. There, a game is recognised by its category in the App Store.
-A game without one counts as a film and gets the faint glow. Two real games and a real film still have to be
-tried on both systems (REQ-012 and REQ-015).
+A game without one counts as a film and gets the faint glow. Two real games on both systems, and a real film on
+Windows, still have to be tried (REQ-012 and REQ-015).
 
 ### Sharing your screen
 
