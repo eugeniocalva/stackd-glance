@@ -555,7 +555,7 @@ mod tests {
         let path = format!(r"Software\Stackd Glance Test {}", std::process::id());
         let write = |app: &str, name: PCWSTR, time: u64| unsafe {
             let key = HSTRING::from(format!(r"{path}\NonPackaged\{app}"));
-            RegSetKeyValueW(HKEY_CURRENT_USER, &key, name, REG_QWORD.0, Some(&time as *const _ as *const c_void), 8).unwrap()
+            RegSetKeyValueW(HKEY_CURRENT_USER, &key, name, REG_QWORD.0, Some(&time as *const _ as *const c_void), 8).ok().unwrap()
         };
         let (start, stop) = (w!("LastUsedTimeStart"), w!("LastUsedTimeStop"));
         let mut watch = Watch::new(path.clone());
@@ -576,7 +576,7 @@ mod tests {
         write("two", stop, 12);
         assert!(watch.apps().is_empty());
 
-        unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(path.as_str())).unwrap() };
+        unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(path.as_str())).ok().unwrap() };
         assert!(watch.apps().is_empty(), "the list is gone");
     }
 
