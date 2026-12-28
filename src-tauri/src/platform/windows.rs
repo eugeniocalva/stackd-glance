@@ -2,9 +2,10 @@
 //! Nothing here reads keys, window titles or the picture on the screen.
 
 use std::{
+    cell::RefCell,
     ffi::c_void,
     mem::size_of,
-    sync::{LazyLock, Mutex, OnceLock, mpsc},
+    sync::{LazyLock, OnceLock, mpsc},
     time::{Duration, Instant},
 };
 use tauri::{AppHandle, WebviewWindow};
@@ -25,6 +26,7 @@ use windows::{
             Registry::*,
             RemoteDesktop::*,
             SystemInformation::{GetTickCount, GetTickCount64},
+            Threading::{CreateEventW, WaitForSingleObject},
         },
         UI::{
             HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
@@ -33,7 +35,7 @@ use windows::{
             WindowsAndMessaging::*,
         },
     },
-    core::{BOOL, PCWSTR, PWSTR, Result, w},
+    core::{BOOL, HSTRING, PCWSTR, PWSTR, Result, w},
 };
 
 use super::Raw;
@@ -121,29 +123,85 @@ fn front_fills_screen(class: &str) -> bool {
     }
 }
 
-/// The microphone's and the camera's apps. Going through the registry is the most work of all that is looked up
-/// here, so it is done at most once a second, also while a break shows and everything else is looked up more often.
+/// The apps that use the microphone and the camera right now.
 fn devices() -> (Vec<String>, Vec<String>) {
-    static SEEN: Mutex<Option<(Instant, Vec<String>, Vec<String>)>> = Mutex::new(None);
-    let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
-    match &*seen {
-        Some((when, mic, camera)) if when.elapsed() < Duration::from_millis(900) => (mic.clone(), camera.clone()),
-        _ => {
-            let (mic, camera) = (in_use("microphone"), in_use("webcam"));
-            *seen = Some((Instant::now(), mic.clone(), camera.clone()));
-            (mic, camera)
+    const STORE: &str = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore";
+    thread_local! {
+        static WATCHES: RefCell<(Watch, Watch)> = RefCell::new((
+            Watch::new(format!(r"{STORE}\microphone")),
+            Watch::new(format!(r"{STORE}\webcam")),
+        ));
+    }
+    WATCHES.with_borrow_mut(|(mic, camera)| (mic.apps(), camera.apps()))
+}
+
+/// Windows notes in the registry which app uses a device. That is a long list, and reading it was nearly all the work
+/// Glance did between breaks. So Windows says when it changes, and only then it is read.
+struct Watch {
+    path: String,
+    /// The key and its signal, or nothing if Windows refuses. Then the list is read every time.
+    signal: Option<(HKEY, HANDLE)>,
+    apps: Vec<String>,
+}
+
+impl Watch {
+    fn new(path: String) -> Self {
+        Watch { path, signal: None, apps: vec![] }
+    }
+
+    fn apps(&mut self) -> Vec<String> {
+        if !self.unchanged() {
+            self.apps.clear();
+            walk(HKEY_CURRENT_USER, &self.path, &mut self.apps);
+        }
+        self.apps.clone()
+    }
+
+    /// True if nothing has changed since the last call. Asks for the next signal before the list is read, so that a
+    /// change in between is noticed the next time.
+    fn unchanged(&mut self) -> bool {
+        unsafe {
+            if let Some((_, signal)) = self.signal
+                && WaitForSingleObject(signal, 0) == WAIT_TIMEOUT
+            {
+                return true;
+            }
+            if self.signal.is_none() {
+                let (wide, mut key) = (HSTRING::from(self.path.as_str()), HKEY::default());
+                if RegOpenKeyExW(HKEY_CURRENT_USER, &wide, None, KEY_READ, &mut key).is_ok() {
+                    match CreateEventW(None, false, false, None) {
+                        Ok(signal) => self.signal = Some((key, signal)),
+                        Err(_) => _ = RegCloseKey(key),
+                    }
+                }
+            }
+            if let Some((key, signal)) = self.signal {
+                let what = REG_NOTIFY_CHANGE_NAME | REG_NOTIFY_CHANGE_LAST_SET | REG_NOTIFY_THREAD_AGNOSTIC;
+                if RegNotifyChangeKeyValue(key, true, what, Some(signal), true).is_err() {
+                    self.close();
+                }
+            }
+        }
+        false
+    }
+
+    fn close(&mut self) {
+        if let Some((key, signal)) = self.signal.take() {
+            unsafe {
+                let _ = RegCloseKey(key);
+                let _ = CloseHandle(signal);
+            }
         }
     }
 }
 
-/// Apps that started using the device and have not stopped: Windows then keeps 0 as the stop time.
-fn in_use(device: &str) -> Vec<String> {
-    let path = format!(r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\{device}");
-    let mut found = vec![];
-    walk(HKEY_CURRENT_USER, &path, &mut found);
-    found
+impl Drop for Watch {
+    fn drop(&mut self) {
+        self.close();
+    }
 }
 
+/// Apps that started using the device and have not stopped: Windows then keeps 0 as the stop time.
 fn walk(parent: HKEY, name: &str, found: &mut Vec<String>) {
     let wide: Vec<u16> = name.encode_utf16().chain([0]).collect();
     let mut key = HKEY::default();
@@ -485,4 +543,61 @@ fn lid(width: i32, s: f32) -> Vec<Option<(f32, f32)>> {
             Some((p[0].1 + slope * (x - p[0].0), slope))
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A list of our own in the registry, written as Windows does when an app starts and stops recording.
+    #[test]
+    fn a_device_is_noticed_when_it_starts_and_stops() {
+        let path = format!(r"Software\Stackd Glance Test {}", std::process::id());
+        let write = |app: &str, name: PCWSTR, time: u64| unsafe {
+            let key = HSTRING::from(format!(r"{path}\NonPackaged\{app}"));
+            RegSetKeyValueW(HKEY_CURRENT_USER, &key, name, REG_QWORD.0, Some(&time as *const _ as *const c_void), 8).unwrap()
+        };
+        let (start, stop) = (w!("LastUsedTimeStart"), w!("LastUsedTimeStop"));
+        let mut watch = Watch::new(path.clone());
+        assert!(watch.apps().is_empty(), "nothing there yet");
+
+        write("one", start, 5);
+        write("one", stop, 9);
+        assert!(watch.apps().is_empty(), "used before, not now");
+        write("one", stop, 0);
+        assert_eq!(watch.apps(), ["one"]);
+        assert!(watch.unchanged(), "not read again without a change");
+        assert_eq!(watch.apps(), ["one"]);
+        write("two", start, 6);
+        write("two", stop, 0);
+        assert_eq!(watch.apps(), ["one", "two"]);
+        write("one", stop, 11);
+        assert_eq!(watch.apps(), ["two"]);
+        write("two", stop, 12);
+        assert!(watch.apps().is_empty());
+
+        unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(path.as_str())).unwrap() };
+        assert!(watch.apps().is_empty(), "the list is gone");
+    }
+
+    /// Not a check: prints what each part of a look costs. cargo test --release cost -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn cost() {
+        let time = |name: &str, f: &dyn Fn()| {
+            f();
+            let start = Instant::now();
+            (0..50).for_each(|_| f());
+            println!("{name}: {} microseconds", start.elapsed().as_micros() / 50);
+        };
+        time("idle", &|| _ = idle());
+        time("locked", &|| _ = locked());
+        time("kept awake", &|| _ = kept_awake());
+        time("front", &|| _ = front_fills_screen(&front_class()));
+        time("state", &|| _ = unsafe { SHQueryUserNotificationState() });
+        time("playing", &|| _ = playing());
+        time("devices", &|| _ = devices());
+        time("devices, all read", &|| walk(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone", &mut vec![]));
+        time("everything", &|| _ = read());
+    }
 }
