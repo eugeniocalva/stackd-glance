@@ -32,4 +32,7 @@ The rules are tested with `cargo test` in `src-tauri`. A test build (`npx tauri 
 seconds (`GLANCE_FAST=60`), open one screen (`GLANCE_SHOW=card`), use its own folder (`GLANCE_DIR`) and take made-up
 signals from a file (`GLANCE_RAW`).
 
+GitHub builds and checks every push: `test/windows.ps1` clicks the card with a real mouse, `test/rest.ps1` measures the
+finished app while nothing is shown, and `test/mac.sh` opens every screen inside Apple's sandbox.
+
 Stack'd Glance is not a medical app. If your eyes keep hurting, see an optician or a doctor.

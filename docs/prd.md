@@ -1,7 +1,7 @@
 # Stack'd Glance: product requirements
 
-Status: **approved** on 25 December 2026. Since 27 December 2026 the real app, phases 1 and 2, is being
-built. Section 10 lists what the test apps of phase 0 found out, and what is still open.
+Status: **approved** on 25 December 2026. The first version of the real app, phases 1 and 2, was built on 27 and
+28 December 2026 and waits for the owner to try it. Section 10 lists what was found out, and what is still open.
 The look is in [glance-look.html](glance-look.html), light and dark.
 
 Stack'd Glance is a small app for Mac and Windows that reminds you to rest your eyes. After every
@@ -376,7 +376,7 @@ Mac yet.
 **Found on the way:** while our own glow shows, Windows reports that an app is in full screen. Glance must leave
 that signal aside during its own glow, or it would hold back its own reminder.
 
-### What the real app showed (27 December 2026)
+### What the real app showed (27 and 28 December 2026)
 
 Tried on the owner's Windows 11 PC and on GitHub's computers, the Mac one inside Apple's sandbox.
 
@@ -384,10 +384,12 @@ Tried on the owner's Windows 11 PC and on GitHub's computers, the Mac one inside
 |---|---|
 | Does a whole break work, from the reminder to "Done"? | Yes, on Windows: it asks for hands off, stops when somebody works, starts again after six seconds of work, ends, and is counted. Tried with made-up signals and seconds instead of minutes |
 | Does the card leave the keyboard alone? | Yes, on Windows: after a real click on "Skip", typing still lands in the other app. On the Mac no click was tried |
-| Memory while nothing is shown | 7 MB of its own on Windows, 20 MB held |
+| Work for the processor while nothing is shown | 0.042% of one core on the owner's PC, over 40 seconds. The first build needed 0.75%, because it read Windows' long list of microphone and camera apps every second. Now Windows says when that list changes. Not measured on the Mac |
+| Memory while nothing is shown | 7 MB of its own on Windows, 15 to 27 MB held. 15 to 19 MB on the Mac |
 | Memory while the panel is open | About 190 MB, because of the browser part. It goes back when the panel closes |
 | How fast does the panel open? | 0.8 to 1 second from nothing, more than REQ-022 allows. So it is prepared as soon as the pointer rests on the eye, and then opens at once |
-| Size of the Windows installer | 2.1 MB |
+| Size of the downloads | 2.2 MB for Windows, 5.6 MB for the Mac |
+| Does text at 200% fit? | Yes, on every screen. The week's table can then be scrolled sideways |
 
 **Found on the way:** in the sandbox, Apple's browser part stays blank without the entry for outgoing connections,
 even for pages inside the app. So the Mac app has this entry, although our code opens no connection (NFR-008).
